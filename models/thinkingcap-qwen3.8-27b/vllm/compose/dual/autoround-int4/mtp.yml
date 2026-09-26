@@ -166,6 +166,15 @@ services:
     # 61-restart loop here on 2026-08-15 before anyone checked
     # `docker inspect --format '{{.RestartCount}}'`. RestartCount is the tell.
     restart: ${CLUB3090_RESTART:-unless-stopped}
+    # Local: /health colgado -> unhealthy -> autoheal reinicia (incidente 2026-06-14).
+    labels:
+      - autoheal=true
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 900s
     shm_size: "16gb"
     ipc: host
     ports:
@@ -219,7 +228,8 @@ services:
       # unset keeps the compose default instead of arriving EMPTY.
       - DRAFT_SAMPLE_METHOD
       - ASYNC_SCHED=${ASYNC_SCHED:-}
-      - MAMBA_BLOCK_SIZE=${MAMBA_BLOCK_SIZE:-}
+      # Local: 8192 (medido en el header: 2x242K concurrentes sin preemption, sin coste por turno).
+      - MAMBA_BLOCK_SIZE=${MAMBA_BLOCK_SIZE:-8192}
       - MAMBA_CACHE_DTYPE=${MAMBA_CACHE_DTYPE:-}
       - MAMBA_SSM_CACHE_DTYPE=${MAMBA_SSM_CACHE_DTYPE:-}
       # KV offload tiers (off by default; see the entrypoint block).
@@ -491,6 +501,8 @@ services:
       - /root/.cache/huggingface/thinkingcap-qwen3.8-27b-autoround-int4/chat_template.jinja
       - --served-model-name
       - thinkingcap38-27b
+      # Local: alias so Hermes clients pinned to `qwen3.8-27b` on :8011 keep working.
+      - qwen3.8-27b
       - --quantization
       - auto_round
       - --dtype
