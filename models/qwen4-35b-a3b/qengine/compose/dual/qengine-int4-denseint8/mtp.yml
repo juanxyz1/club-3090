@@ -199,6 +199,9 @@ services:
     container_name: "${ESTATE_CONTAINER:-qengine-qwen4-35b-a3b-dual}"
     user: "0:${DOCKER_GID:-1000}"
     restart: ${CLUB3090_RESTART:-unless-stopped}
+    # Local: autoheal reinicia el contenedor si el engine queda unhealthy sin morir (deadlock del engine).
+    labels:
+      - autoheal=true
     # upstream's docker run: --ipc=host --ulimit memlock=-1 (the engine pins the n-gram table and its archive)
     ipc: host
     ulimits:
